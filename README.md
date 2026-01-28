@@ -1,6 +1,7 @@
 # 多模态情感分类 (Multimodal Sentiment Classification)
 
-> 华东师范大学 人工智能期末大作业
+> 张辰阳 人工智能期末大作业  
+> 学号后三位：406 | 随机种子：406
 
 ## 📋 任务描述
 
@@ -9,202 +10,276 @@
 - **neutral** - 中性情感  
 - **negative** - 消极情感
 
-## 🏗️ 项目结构
+**评估指标**：以 **Macro-F1** 为主，**Accuracy**辅助判断
 
-```
-project5/
-├── data/                           # 原始数据
-│   ├── {guid}.jpg                  # 图片文件
-│   └── {guid}.txt                  # 文本文件
-├── src/
-│   ├── data/
-│   │   ├── dataset.py              # Dataset 类
-│   │   ├── preprocess.py           # 文本预处理 T0/T1/T2
-│   │   └── augment.py              # 图像增强
-│   ├── models/
-│   │   ├── text_encoder.py         # 文本编码器
-│   │   ├── image_encoder.py        # 图像编码器
-│   │   ├── fusion/                 # 融合模块
-│   │   │   ├── late_fusion.py      # Late Fusion
-│   │   │   ├── gated_fusion.py     # Gated Fusion
-│   │   │   ├── film.py             # FiLM
-│   │   │   ├── mlb.py              # MLB/MFB
-│   │   │   └── cross_attention.py  # Cross-Attention
-│   │   ├── multimodal.py           # 主模型
-│   │   └── clip_model.py           # CLIP 模型
-│   ├── utils/
-│   │   ├── config.py               # 配置管理
-│   │   ├── metrics.py              # 评估指标
-│   │   ├── logger.py               # 日志
-│   │   └── seed.py                 # 随机种子
-│   ├── train.py                    # 训练脚本
-│   ├── evaluate.py                 # 评估脚本
-│   └── predict.py                  # 预测脚本
-├── configs/                        # 配置文件
-├── scripts/                        # 运行脚本
-├── notebooks/                      # Jupyter 笔记本
-├── outputs/                        # 输出目录
-├── requirements.txt
-└── README.md
-```
+---
 
 ## 🔧 环境配置
 
 ### 1. 创建虚拟环境
+
 ```bash
+# 使用 conda (推荐)
 conda create -n multimodal python=3.9
 conda activate multimodal
+# 或使用 venv
+python -m venv venv
+source venv/bin/activate  # Linux/Mac
+# 或
+venv\Scripts\activate  # Windows
 ```
 
 ### 2. 安装依赖
+
 ```bash
 pip install -r requirements.txt
 ```
 
-### 3. 主要依赖版本
-- Python >= 3.9
-- PyTorch >= 2.0.0
-- Transformers >= 4.30.0
-- open-clip-torch >= 2.20.0
+### 3. 下载预训练模型（离线环境）
 
-## 🚀 快速开始
-
-### 1. 训练模型
+如果服务器无法直接访问 HuggingFace，需要先下载模型：
 
 ```bash
-# 使用默认配置训练
-python src/train.py --config configs/base.yaml
+# 下载所有需要的预训练模型
+python download.py
+```
+模型将保存在 `pretrained_models/` 目录下。
+> 注意这个目录要放在根目录下
 
-# 指定参数训练
-python src/train.py \
-    --config configs/gated_fusion.yaml \
-    --experiment_name my_experiment \
-    --batch_size 32 \
-    --num_epochs 20
+---
 
-# 训练 Gated Fusion 模型
-python src/train.py \
-    --fusion_method gated \
-    --text_encoder vinai/bertweet-base \
-    --image_encoder google/vit-base-patch16-224
+## 📁 项目文件结构
+
+```
+project5/
+├── data/                              # 原始数据目录
+│   ├── {guid}.jpg                     # 图片文件
+│   └── {guid}.txt                     # 文本文件
+├── pretrained_models/                  # 预训练模型目录（需下载）
+│   ├── vinai_bertweet-base/
+│   ├── roberta-base/
+│   ├── google_vit-base-patch16-224/
+│   └── ...
+├── src/                                # 源代码目录
+│   ├── data/                          # 数据处理模块
+│   │   ├── __init__.py
+│   │   ├── dataset.py                 # Dataset 类和 DataLoader 创建
+│   │   ├── preprocess.py              # 文本预处理（T0/T1/T2）
+│   │   └── augment.py                # 图像增强（Basic/Strong）
+│   ├── models/                         # 模型定义
+│   │   ├── __init__.py
+│   │   ├── text_encoder.py            # 文本编码器
+│   │   ├── image_encoder.py           # 图像编码器
+│   │   ├── multimodal.py             # 多模态分类器主模型
+│   │   ├── clip_model.py             # CLIP 模型
+│   │   └── fusion/                    # 融合模块
+│   │       ├── __init__.py
+│   │       ├── late_fusion.py         # Late Fusion（基线）
+│   │       ├── gated_fusion.py        # Gated Fusion（门控融合）
+│   │       ├── film.py                # FiLM（特征调制）
+│   │       ├── mlb.py                 # MLB/MFB（低秩双线性池化）
+│   │       └── cross_attention.py     # Cross-Attention（跨模态注意力）
+│   ├── utils/                         # 工具模块
+│   │   ├── __init__.py
+│   │   ├── config.py                  # 配置管理（DataConfig, ModelConfig, TrainConfig）
+│   │   ├── metrics.py                 # 评估指标（Macro-F1, Accuracy 等）
+│   │   ├── logger.py                  # 日志记录
+│   │   └── seed.py                    # 随机种子设置
+│   ├── train.py                       # 训练脚本
+│   ├── evaluate.py                    # 评估脚本
+│   └── predict.py                     # 预测脚本（生成测试集结果）
+├── scripts/                           # 辅助脚本
+│   ├── download.py                    # 下载预训练模型
+│   ├── generate_caption.py            # 生成 BLIP Caption
+│   ├── eval_fusion_modality_ablation.py  # 模态消融评估（同一模型）
+│   ├── summarize_results.py           # 汇总所有实验结果
+│   ├── plot_*.py                      # 可视化脚本
+│   │   ├── plot_fusion_methods.py     # 融合方法对比图
+│   │   ├── plot_loss_functions.py     # 损失函数对比图
+│   │   ├── plot_modality_dropout.py   # Modality Dropout 对比图
+│   │   ├── plot_alignment_loss.py     # Alignment Loss 对比图
+│   │   ├── plot_blip_caption.py       # BLIP Caption 对比图
+│   │   └── plot_training_curves.py    # 训练曲线图
+│   └── run_*.sh                       # 批量实验脚本
+├── notebooks/                         # Jupyter 笔记本
+│   └── 01_eda.ipynb                   # 数据探索性分析
+├── train.txt                          # 训练集（格式：guid,tag）
+├── test_without_label.txt             # 测试集（格式：guid,null）
+├── requirements.txt                   # Python 依赖
+├── download.py                        # 模型下载脚本
+├── .gitignore                        # Git 忽略文件
+└── README.md                          # 本文件
 ```
 
-### 2. 评估模型
+---
+
+## 🚀 完整执行流程
+
+### 步骤 1: 环境准备
 
 ```bash
-python src/evaluate.py \
-    --checkpoint outputs/best_model.pt \
-    --data_dir data
+# 1. 创建并激活虚拟环境
+conda create -n multimodal python=3.9
+conda activate multimodal
+
+# 2. 安装依赖
+pip install -r requirements.txt
+
+# 3. 下载预训练模型（如果服务器无法访问 HuggingFace）
+python download.py
 ```
 
-### 3. 生成预测
+### 步骤 2: 数据准备
+
+确保数据目录结构如下：
+```
+project5/
+├── data/
+│   ├── 0.jpg, 0.txt
+│   ├── 1.jpg, 1.txt
+│   └── ...
+├── train.txt
+└── test_without_label.txt
+```
+
+### 步骤 3: 训练模型
 
 ```bash
-# 单模型预测
+python src/train.py \
+    --model_type multimodal \                                         可选text-only/image-only/multimodal
+    --fusion_method film \                                            可选六种候选融合模型
+    --text_encoder ./pretrained_models/roberta-base \                 可选三种候选模型：BERTweet、RoBERTa、Twitter-RoBERTa
+    --image_encoder ./pretrained_models/google_vit-base-patch16-224 \ 可选三种候选模型：Swin-Tiny、ViT-Base、ResNet50
+    --text_preprocess t1 \                                            可选t0/t1/t2三种策略
+    --image_augment strong \                                          可选basic/strong两种处理策略
+    --loss_type weighted_ce \                                         可选三种损失函数：CE、Weighted CE、Focal Loss
+    --modality_dropout 0.10 \
+    --experiment_name 11_final_model \                                指定输出目录名字
+    --num_epochs 50 \
+    --early_stopping_patience 7 \
+```
+
+### 步骤 4: 结果可视化
+
+```bash
+# 汇总所有实验结果
+python scripts/summarize_results.py \
+    --outputs_dir outputs \
+    --out_dir report/figures
+
+# 融合方法对比
+python scripts/plot_fusion_methods.py \
+    --outputs_dir outputs \
+    --out report/figures/fusion_methods_comparison.png
+
+# 损失函数对比
+python scripts/plot_loss_functions.py \
+    --outputs_dir outputs \
+    --out report/figures/loss_functions_comparison.png
+
+# Modality Dropout 对比
+python scripts/plot_modality_dropout.py \
+    --outputs_dir outputs \
+    --out report/figures/modality_dropout_comparison.png
+
+# BLIP Caption 对比
+python scripts/plot_blip_caption.py \
+    --outputs_dir outputs \
+    --out report/figures/blip_caption_comparison.png
+```
+
+### 步骤 5: 模态消融评估（同一模型）
+
+在已训练好的融合模型上评估不同输入模式：
+
+```bash
+python scripts/eval_fusion_modality_ablation.py \
+    --checkpoint outputs/11_final_model/best_model.pt
+```
+
+这将输出：
+- **both**: 文本+图像（正常）
+- **text_only**: 仅文本（强制图像缺失）
+- **image_only**: 仅图像（强制文本缺失）
+
+### 步骤 6: 生成测试集预测
+
+```bash
 python src/predict.py \
-    --checkpoint outputs/best_model.pt \
+    --checkpoint outputs/11_final_model/best_model.pt \
     --test_file test_without_label.txt \
+    --data_dir data \
     --output predictions.txt
 ```
 
-## 📊 模型架构
-
-### 支持的文本编码器
-| 模型 | 说明 |
-|------|------|
-| `vinai/bertweet-base` | Twitter 专用预训练（推荐） |
-| `cardiffnlp/twitter-roberta-base-sentiment` | 情感任务微调 |
-| `roberta-base` | 通用强模型 |
-| `microsoft/deberta-v3-base` | SOTA 级别 |
-
-### 支持的图像编码器
-| 模型 | 说明 |
-|------|------|
-| `google/vit-base-patch16-224` | Vision Transformer |
-| `microsoft/swin-tiny-patch4-window7-224` | Swin Transformer |
-| `resnet50` | CNN 基线 |
-
-### 支持的融合方法
-| 方法 | 说明 |
-|------|------|
-| `late` | Late Fusion（基线） |
-| `gated` | Gated Fusion（推荐） |
-| `film` | FiLM 调制 |
-| `mlb` | 低秩双线性池化 |
-| `cross_attention` | Cross-Attention |
-| `clip` | CLIP 特征 |
-
-## 📝 配置文件
-
-配置文件位于 `configs/` 目录：
-
-```yaml
-# configs/base.yaml
-data:
-  text_preprocess: "t1"      # t0, t1, t2
-  image_augment: "basic"     # basic, strong
-
-model:
-  fusion_method: "gated"
-  hidden_dim: 512
-  dropout: 0.3
-
-train:
-  batch_size: 32
-  num_epochs: 20
-  learning_rate: 2e-5
-  loss_type: "weighted_ce"   # ce, weighted_ce, focal
-```
-
-## 🧪 实验设计
-
-### 消融实验
-1. **单模态基线**：Text-only, Image-only
-2. **融合方法对比**：Late vs Gated vs FiLM vs MLB vs Cross-Attention
-3. **预处理对比**：T0 vs T1 vs T2
-4. **增强对比**：基础增强 vs 强增强
-
-### 创新探索
-- CLIP 路线
-- BLIP Caption 增强
-- Modality Dropout
-- 对齐约束 Loss
-- K-Fold 交叉验证
-- TTA + Ensemble
-
-## 📈 实验结果
-
-| 模型 | Val Acc | Val Macro-F1 |
-|------|---------|--------------|
-| Text-only | - | - |
-| Image-only | - | - |
-| Late Fusion | - | - |
-| Gated Fusion | - | - |
-| CLIP + Gate | - | - |
-
-## 📁 输出文件格式
-
-预测结果文件格式：
+输出文件格式：
 ```
 guid,tag
-8,positive
-1576,negative
-2320,neutral
+0,positive
+1,negative
+2,neutral
 ...
 ```
+---
 
-## 👤 作者
+## 📚 参考文献与参考实现
 
-- 学号后三位：406
-- 随机种子：406
+### 核心论文
 
-## 📚 参考文献
+1. **FiLM (Feature-wise Linear Modulation)**
+   - Perez, E., et al. (2018). "FiLM: Visual Reasoning with a General Conditioning Layer." *AAAI 2018*.
+   - arXiv: [1709.07871](https://arxiv.org/abs/1709.07871)
+   - 实现位置: `src/models/fusion/film.py`
 
-1. [Hadamard Product for Low-rank Bilinear Pooling (ICLR 2017)](https://arxiv.org/abs/1610.04325)
-2. [FiLM: Visual Reasoning with a General Conditioning Layer (AAAI 2018)](https://arxiv.org/abs/1709.07871)
-3. [CLIP: Learning Transferable Visual Models (ICML 2021)](https://arxiv.org/abs/2103.00020)
-4. [BERTweet: A Pre-trained Language Model for English Tweets (EMNLP 2020)](https://arxiv.org/abs/2005.10200)
+2. **MLB/MFB (Multi-modal Low-rank Bilinear Pooling)**
+   - Kim, J. H., et al. (2017). "Hadamard Product for Low-rank Bilinear Pooling." *ICLR 2017*.
+   - arXiv: [1610.04325](https://arxiv.org/abs/1610.04325)
+   - 实现位置: `src/models/fusion/mlb.py`
 
-## 📜 License
+3. **CLIP (Contrastive Language-Image Pre-training)**
+   - Radford, A., et al. (2021). "Learning Transferable Visual Models From Natural Language Supervision." *ICML 2021*.
+   - arXiv: [2103.00020](https://arxiv.org/abs/2103.00020)
+   - 实现位置: `src/models/clip_model.py`
+   - 参考仓库: [OpenCLIP](https://github.com/mlfoundations/open_clip)
 
-MIT License
+4. **Gated Fusion**
+   - Arevalo, J., et al. (2017). "Gated Multimodal Units for Information Fusion." *ICLR 2017 Workshop*.
+   - arXiv: [1702.01992](https://arxiv.org/abs/1702.01992)
+   - 实现位置: `src/models/fusion/gated_fusion.py`
+
+5. **Cross-Modal Attention**
+   - Lu, J., et al. (2019). "ViLBERT: Pretraining Task-Agnostic Visiolinguistic Representations for Vision-and-Language Tasks." *NeurIPS 2019*.
+   - arXiv: [1908.02265](https://arxiv.org/abs/1908.02265)
+   - 实现位置: `src/models/fusion/cross_attention.py`
+
+6. **BLIP (Bootstrapping Language-Image Pre-training)**
+   - Li, J., et al. (2022). "BLIP: Bootstrapping Language-Image Pre-training for Unified Vision-Language Understanding and Generation." *ICML 2022*.
+   - arXiv: [2201.12086](https://arxiv.org/abs/2201.12086)
+   - 参考仓库: [Salesforce/blip-image-captioning-base](https://huggingface.co/Salesforce/blip-image-captioning-base)
+
+### 数据增强与预处理
+
+- **RandAugment**: Cubuk, E. D., et al. (2020). "RandAugment: Practical automated data augmentation with a reduced search space." *CVPR 2020*.
+- **文本清理策略**: 参考了 Twitter 情感分析的最佳实践
+
+---
+
+## 📝 输出文件说明
+
+### 训练输出 (`outputs/{experiment_name}/`)
+
+- `best_model.pt`: 最佳模型权重（基于验证集 Macro-F1）
+- `config.yaml`: 实验配置（完整参数）
+- `results.json`: 实验结果（包含训练历史、最终指标）
+- `train.log`: 训练日志
+- `tensorboard/`: TensorBoard 日志（可用 `tensorboard --logdir outputs/` 查看）
+
+### 预测输出
+
+- `predictions.txt`: CSV 格式，包含 `guid,tag` 两列
+
+---
+
+## 📧 联系方式
+
+如有问题，请通过 GitHub Issues 反馈。
