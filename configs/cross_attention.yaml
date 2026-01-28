@@ -1,0 +1,42 @@
+# Cross-Attention 融合配置
+
+data:
+  data_dir: "data"
+  train_file: "train.txt"
+  test_file: "test_without_label.txt"
+  text_preprocess: "t1"
+  image_augment: "strong"
+  max_text_length: 128
+  image_size: 224
+  val_ratio: 0.15
+  num_workers: 4
+
+model:
+  text_encoder: "vinai/bertweet-base"
+  image_encoder: "google/vit-base-patch16-224"
+  fusion_method: "cross_attention"
+  hidden_dim: 512
+  num_classes: 3
+  dropout: 0.3
+  modality_dropout: 0.1
+  freeze_text_encoder: false
+  freeze_image_encoder: false
+
+train:
+  seed: 406
+  batch_size: 16
+  num_epochs: 20
+  learning_rate: 2e-5
+  weight_decay: 0.01
+  warmup_ratio: 0.1
+  gradient_clip: 1.0
+  early_stopping_patience: 5
+  loss_type: "weighted_ce"
+  focal_gamma: 2.0
+  use_align_loss: true
+  align_lambda: 0.05
+
+output:
+  output_dir: "outputs/cross_attention"
+  save_every_epoch: false
+  log_every_steps: 50
